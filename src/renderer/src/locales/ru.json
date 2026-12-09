@@ -467,7 +467,7 @@
   "projects.moveProject": "Переместить проект…",
   "projects.deleteFile": "Удалить файл",
   "projects.findFile": "Найти файл…",
-  "projects.versionMismatch": "Этот проект сделан в Blender {fileVersion}. Blender {selectedVersion} — другая версия.",
+  "projects.versionNotInstalled": "Blender {version} не установлен",
   "projects.chooseVersion": "Выбрать версию Blender",
   "projects.blenderBuildLabel": "Blender {version} ({cycle})",
   "projects.projectVersionSuffix": " · версия проекта",

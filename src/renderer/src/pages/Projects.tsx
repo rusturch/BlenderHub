@@ -373,11 +373,14 @@ export default function ProjectsPage({
   // widest label a version picker can ever show, used as its invisible measure
   const longestVersionLabel = useMemo(
     () =>
-      installedSorted.reduce(
-        (longest, build) => (build.version.length > longest.length ? build.version : longest),
+      (files ?? []).reduce(
+        (longest, file) =>
+          file.blenderVersion && file.blenderVersion.length > longest.length
+            ? file.blenderVersion
+            : longest,
         '—'
       ),
-    [installedSorted]
+    [files]
   )
 
   const nativeInstallFor = useCallback(
@@ -952,9 +955,8 @@ export default function ProjectsPage({
       native ??
       installedSorted[0] ??
       null
-    const mismatch =
-      selected != null && (native ? selected.id !== native.id : Boolean(file.blenderVersion))
-    return { native, selected, mismatch }
+    const notInstalled = Boolean(file.blenderVersion) && native == null
+    return { native, selected, notInstalled }
   }
 
   const itemHandlers = (file: BlendFileInfo, selected: InstalledBuild | null) => ({
@@ -985,7 +987,7 @@ export default function ProjectsPage({
     file: BlendFileInfo,
     native: InstalledBuild | null,
     selected: InstalledBuild | null,
-    mismatch: boolean,
+    notInstalled: boolean,
     variant: 'card' | 'row'
   ) => (
       <Dropdown
@@ -998,40 +1000,37 @@ export default function ProjectsPage({
             onClick={() => setMenuFor(menuFor === file.path ? null : file.path)}
             disabled={installedSorted.length === 0}
             title={
-              mismatch
-                ? `${t('projects.chooseVersion')}\n${t('projects.versionMismatch', {
-                    fileVersion: file.blenderVersion ?? '—',
-                    selectedVersion: selected?.version ?? ''
+              notInstalled
+                ? `${t('projects.chooseVersion')}\n${t('projects.versionNotInstalled', {
+                    version: file.blenderVersion ?? ''
                   })}`
                 : t('projects.chooseVersion')
             }
             // py-1 + leading-4 gives the same 16px line box the "⋮" gets
-            // from its icon, so both corners of the card match in height. A version
-            // that is not the file's own turns the whole button amber and takes the
-            // warning glyph inside it — one control saying one thing, not two.
+            // from its icon, so both corners of the card match in height. The label is
+            // the file's own version; when no build of it is installed the whole button
+            // turns amber and takes the warning glyph inside it.
             className={`flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-semibold leading-4 transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
-              mismatch ? 'border-amber-500/40 text-amber-400' : 'border-white/10 text-foreground'
+              notInstalled ? 'border-amber-500/40 text-amber-400' : 'border-white/10 text-foreground'
             } ${
               variant === 'card'
                 ? 'bg-surface-card/80 backdrop-blur-sm hover:bg-surface-card'
                 : 'hover:bg-white/10'
             }`}
           >
-            {mismatch && <WarningIcon className="h-3.5 w-3.5 shrink-0" />}
+            {notInstalled && <WarningIcon className="h-3.5 w-3.5 shrink-0" />}
             {variant === 'row' ? (
               // list rows form a column of buttons, so they all take the width of the
-              // longest installed version: the label shares a grid cell with an
-              // invisible measure. A card badge stays as wide as its own text.
+              // longest label: it shares a grid cell with an invisible measure.
+              // A card badge stays as wide as its own text.
               <span className="grid">
                 <span aria-hidden="true" className="invisible col-start-1 row-start-1">
                   {longestVersionLabel}
                 </span>
-                <span className="col-start-1 row-start-1">
-                  {selected ? selected.version : '—'}
-                </span>
+                <span className="col-start-1 row-start-1">{file.blenderVersion ?? '—'}</span>
               </span>
             ) : (
-              (selected ? selected.version : '—')
+              (file.blenderVersion ?? '—')
             )}
             <ChevronDownIcon className="h-3 w-3" />
           </button>
@@ -1518,7 +1517,7 @@ export default function ProjectsPage({
             // the border it is losing fades out instead of simply not being there
             <div key="list" className="overflow-hidden rounded-xl border border-white/5">
               {sortedFiles.map((file, index) => {
-                const { native, selected, mismatch } = buildOf(file)
+                const { native, selected, notInstalled } = buildOf(file)
                 return (
                   <div
                     key={file.path}
@@ -1566,7 +1565,7 @@ export default function ProjectsPage({
                     {/* picker and mismatch warning share one cell, so the row keeps the
                         same right edge whether or not the file needs another version */}
                     <div className="flex shrink-0 items-center justify-end gap-1">
-                      {versionPicker(file, native, selected, mismatch, 'row')}
+                      {versionPicker(file, native, selected, notInstalled, 'row')}
                     </div>
                     {actionsMenu(file, 'row')}
                   </div>
@@ -1580,7 +1579,7 @@ export default function ProjectsPage({
               style={{ gridTemplateColumns: `repeat(auto-fill, minmax(${cardSize}px, 1fr))` }}
             >
               {sortedFiles.map((file) => {
-                const { native, selected, mismatch } = buildOf(file)
+                const { native, selected, notInstalled } = buildOf(file)
                 return (
                   <div
                     key={file.path}
@@ -1598,7 +1597,7 @@ export default function ProjectsPage({
                     {/* the version to open with, over the thumbnail: picking one here is the
                         only version control on the card now that Open is gone */}
                     <div className="absolute left-2 top-2 z-10 flex items-center gap-1">
-                      {versionPicker(file, native, selected, mismatch, 'card')}
+                      {versionPicker(file, native, selected, notInstalled, 'card')}
                     </div>
                     {actionsMenu(file, 'card')}
                     <div className="flex aspect-[4/3] items-center justify-center overflow-hidden rounded-t-xl bg-surface-inset">

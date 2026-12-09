@@ -473,7 +473,7 @@
   "projects.moveProject": "Move project…",
   "projects.deleteFile": "Delete file",
   "projects.findFile": "Find file…",
-  "projects.versionMismatch": "This project was made in Blender {fileVersion}. Blender {selectedVersion} is a different version.",
+  "projects.versionNotInstalled": "Blender {version} is not installed",
   "projects.chooseVersion": "Choose Blender version",
   "projects.blenderBuildLabel": "Blender {version} ({cycle})",
   "projects.projectVersionSuffix": " · project version",
