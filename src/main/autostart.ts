@@ -18,7 +18,7 @@ export const APP_USER_MODEL_ID = 'com.rusturch.blender-hub'
 // The portable stub re-extracts the real exe into a fresh temp dir on every run,
 // so process.execPath must never reach the registry — electron-builder hands the
 // on-disk stub path over in this env var instead.
-function launcherExePath(): string {
+export function launcherExePath(): string {
   return process.env['PORTABLE_EXECUTABLE_FILE'] ?? process.execPath
 }
 

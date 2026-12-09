@@ -22,6 +22,7 @@ import { currentWindowChrome, initWindowChrome } from './themes/window-chrome'
 import { APP_USER_MODEL_ID, setupAutostart, shouldStartHidden } from './autostart'
 import { attachTrayWindowBehavior, ensureTrayForHiddenStartup, revealMainWindow, setupTray } from './tray'
 import { migrateLegacyDataDir } from './paths'
+import { setupStartMenuShortcut } from './start-menu'
 
 // TitleBar's CSS height (renderer/src/components/TitleBar.tsx) — the OS-drawn
 // window buttons sit inside that bar, so both platforms measure against it.
@@ -150,6 +151,7 @@ if (!app.requestSingleInstanceLock()) {
     registerCloudSyncIpc()
     setupTray()
     setupAutostart()
+    setupStartMenuShortcut()
     setupAssetLibrary()
     setupNotifications()
     setCloudNotifyHook((reason) => {
