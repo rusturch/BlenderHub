@@ -8,6 +8,7 @@ import {
   DUPLICATE_ERROR,
   getLibraryDir,
   listLibrary,
+  pruneSupersededLibraryEntries,
   removeFromLibrary,
   resetLibraryDir,
   revealLibraryEntry,
@@ -165,10 +166,25 @@ function scheduleAutoCapture(): void {
     .catch((error) => console.warn('[addons] auto-backup failed:', error))
     .finally(() => {
       captureRunning = false
+      scheduleLibraryPrune()
     })
 }
 
+// A fresh pack supersedes older same-version entries (see pruneSupersededLibraryEntries).
+// Runs under the op-lock so no Apply can be resolving an entry it trashes; when the lock
+// is taken the prune is simply skipped — the next scan/apply/startup retries it.
+function scheduleLibraryPrune(): void {
+  withBusy(() => pruneSupersededLibraryEntries())
+    .then((removed) => {
+      if (removed > 0) broadcast('addons:library-changed', null)
+    })
+    .catch(() => {})
+}
+
 export function registerAddonsIpc(): void {
+  // also heals libraries that piled up copies before pruning existed
+  scheduleLibraryPrune()
+
   ipcMain.handle('addons:get-cached', () => cache)
 
   // concurrent scan requests join the in-flight one instead of hitting the op-lock:

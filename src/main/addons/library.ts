@@ -373,6 +373,43 @@ export async function removeFromLibrary(id: string): Promise<LibraryAddon[]> {
   return next.addonLibrary
 }
 
+/**
+ * Keeps one entry per (format, module id, declared version): the most recently added wins,
+ * older ones go to the OS trash. Auto-backups re-pack the installed folder, and add-ons that
+ * write into their own folder (updater status files, self-updates that patch code without
+ * bumping the manifest version) yield a new sha256 on every pack — without this the library
+ * grows a row of indistinguishable copies. Entries without a declared version are left alone.
+ * Callers must hold the add-on op-lock: a running Apply may reference any entry id.
+ */
+export async function pruneSupersededLibraryEntries(): Promise<number> {
+  const library = await listLibrary()
+  const newest = new Map<string, LibraryAddon>()
+  for (const entry of library) {
+    if (!entry.version) continue
+    const key = `${entry.format}|${entry.moduleId}|${entry.version}`
+    const kept = newest.get(key)
+    if (!kept || entry.addedAt >= kept.addedAt) newest.set(key, entry)
+  }
+  const keepIds = new Set([...newest.values()].map((entry) => entry.id))
+  const stale = library.filter((entry) => entry.version && !keepIds.has(entry.id))
+  if (stale.length === 0) return 0
+  const staleIds = new Set(stale.map((entry) => entry.id))
+  await updateConfig((config) => ({
+    ...config,
+    addonLibrary: config.addonLibrary.filter((candidate) => !staleIds.has(candidate.id))
+  }))
+  for (const entry of stale) {
+    const dir = await entryDir(entry.id)
+    try {
+      await shell.trashItem(dir)
+    } catch {
+      await rm(dir, { recursive: true, force: true }).catch(() => {})
+    }
+  }
+  scheduleCloudPush() // the synced library set changed
+  return stale.length
+}
+
 export async function revealLibraryEntry(id: string): Promise<void> {
   const entry = await findLibraryEntry(id)
   shell.showItemInFolder(join(await entryDir(entry.id), entry.fileName))
